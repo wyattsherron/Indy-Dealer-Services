@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Independent Automotive Holdings, LLC — Autonomous Auction Buying</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stage:#120d09;--wall:#2b1e14;--bronze:#b87344;--apricot:#e0b48d;--text:#ffffff;--muted:rgba(255,255,255,.76);
+  --u:min(calc(100vw / 1440), calc(100vh / 900));
+  --s:max(calc(100vw / 1600), calc(100vh / 900));
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--stage);color:var(--text)}
+body{font-family:"Outfit",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#track{height:900vh}
+.stage{position:fixed;inset:0;overflow:hidden;background:
+  radial-gradient(ellipse 80% 60% at 50% 65%, #3a2618 0%, #17100b 55%, #0c0805 100%)}
+#plate,#film{position:absolute;left:50%;top:50%;width:calc(1600 * var(--s));height:calc(900 * var(--s));transform:translate(-50%,-50%)}
+#plate{background:center/cover no-repeat}
+#film{opacity:0;transition:opacity .4s linear}
+#film.on{opacity:1}
+.vignette{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(180deg,rgba(10,6,3,.68) 0,rgba(10,6,3,0) 18%),
+  linear-gradient(0deg,rgba(10,6,3,.62) 0,rgba(10,6,3,0) 34%)}
+
+/* scene layer: 1600x900 cover-fit frame */
+.scene{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:0 0;pointer-events:none}
+.scene .hit{pointer-events:auto}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;left:0;right:0;top:0;height:calc(90 * var(--u));display:flex;align-items:center;padding:0 calc(32 * var(--u)) 0 calc(46 * var(--u));z-index:20}
+.logo{font-family:"Montserrat";font-weight:800;text-transform:uppercase;font-size:calc(22 * var(--u));line-height:.92;letter-spacing:.01em;text-decoration:none;color:#fff;white-space:nowrap}
+.logo span{display:block;color:var(--apricot);font-size:calc(13 * var(--u));letter-spacing:.18em;margin-top:2px;font-weight:600}
+.links{display:flex;gap:calc(36 * var(--u));margin-left:calc(54 * var(--u));list-style:none}
+.links a{color:rgba(255,255,255,.88);text-decoration:none;font-weight:500;font-size:calc(16 * var(--u));white-space:nowrap;transition:color .2s}
+.links a:hover{color:var(--apricot)}
+.navr{margin-left:auto;display:flex;align-items:center;gap:calc(22 * var(--u))}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-family:"Outfit";font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;border:0;transition:transform .2s,background .2s}
+.pill:hover{transform:translateY(-1px)}
+.pill.bronze{background:var(--apricot);color:#231207}
+.pill.outline{background:rgba(20,12,6,.35);color:#fff;border:1px solid rgba(255,255,255,.65)}
+.nav .pill{height:calc(44 * var(--u));padding:0 calc(24 * var(--u));font-size:calc(15 * var(--u))}
+
+/* ---------- hero headline (screen space) ---------- */
+.hero{position:fixed;left:calc(46 * var(--u));bottom:calc(48 * var(--u));z-index:5;pointer-events:none;transform-origin:0 100%;max-width:calc(820 * var(--u))}
+.hero .eyebrow{font-size:calc(13 * var(--u));letter-spacing:.22em;text-transform:uppercase;color:var(--apricot);font-weight:600;margin-bottom:calc(12 * var(--u))}
+.hero h1{font-family:"Montserrat";font-weight:800;text-transform:uppercase;font-size:calc(72 * var(--u));line-height:.94;letter-spacing:-.01em;
+  transform:perspective(calc(1400 * var(--u))) rotateY(12deg) rotateZ(-2deg);transform-origin:0 100%}
+.hero h1 span{display:block}
+.hero .sub{margin-top:calc(18 * var(--u));font-size:calc(17 * var(--u));line-height:1.45;color:var(--muted);max-width:calc(560 * var(--u))}
+.hero .ctas{display:flex;gap:calc(14 * var(--u));margin-top:calc(24 * var(--u));pointer-events:auto}
+.hero .pill{height:calc(46 * var(--u));padding:0 calc(26 * var(--u));font-size:calc(15 * var(--u))}
+
+/* ---------- scene text: aisle signs + lot wall slogan ---------- */
+.sign{position:absolute;left:0;top:0;font-family:"Montserrat";font-weight:700;text-transform:uppercase;color:#fff;text-align:center;white-space:nowrap;will-change:transform,filter,opacity;transform-origin:50% 50%;text-shadow:0 6px 28px rgba(0,0,0,.6)}
+.sign small{display:block;font-size:.34em;letter-spacing:.34em;font-weight:600;margin-top:.3em;color:var(--apricot)}
+.wall{position:absolute;left:0;top:0;font-family:"Montserrat";font-weight:800;text-transform:uppercase;line-height:.92;color:rgba(255,255,255,.9);will-change:transform,opacity,filter;text-shadow:0 8px 34px rgba(0,0,0,.55)}
+
+/* ---------- glass cards ---------- */
+.glass{background:linear-gradient(160deg,rgba(48,30,18,.68),rgba(18,11,6,.76));border:1px solid rgba(224,180,141,.3);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border-radius:16px;color:#fff;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.zone{position:absolute;width:360px;padding:28px;will-change:transform,opacity,filter;transform-origin:0 50%}
+.zone .lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:var(--apricot);margin-bottom:8px}
+.zone h3{font-family:"Montserrat";font-weight:800;font-size:28px;line-height:1.05;text-transform:uppercase}
+.zone p{font-size:14px;line-height:1.5;color:rgba(255,255,255,.8);margin-top:10px}
+.zone .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.zone .more>div{overflow:hidden}
+.zone .step-list{margin-top:14px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:rgba(255,255,255,.88)}
+.zone .step-list span{color:var(--apricot);font-weight:700;margin-right:6px}
+.zone .btns{display:flex;gap:10px;margin-top:18px}
+.btn{height:38px;padding:0 18px;font-size:13px}
+.zone.open .more{grid-template-rows:1fr}
+
+.plans{position:absolute;display:flex;align-items:flex-end;gap:0;perspective:1200px}
+.plan{width:256px;margin-right:-14px;padding:20px;transform-origin:50% 100%;will-change:transform,opacity,filter;transition:transform .5s var(--ease)}
+.plan .badge{height:44px;width:44px;border-radius:10px;display:grid;place-items:center;background:rgba(224,180,141,.14);border:1px solid rgba(224,180,141,.35);color:var(--apricot);font-family:"Montserrat";font-weight:800;font-size:15px}
+.plan h4{font-family:"Montserrat";font-weight:800;font-size:20px;text-transform:uppercase;margin-top:14px}
+.plan .sub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--apricot);margin-top:4px}
+.plan p{font-size:13px;line-height:1.45;color:rgba(255,255,255,.78);margin-top:8px}
+.plan .pill{margin-top:14px;width:100%;height:36px;font-size:12.5px}
+.plan.elite{z-index:2}
+.plans.tight .plan{margin-right:-150px}
+.plan.elite.lift{transform:perspective(1200px) rotateY(-6deg) translateY(-20px) scale(1.22) !important;transform-origin:30% 100%}
+
+/* ---------- overview text (screen space, centred) ---------- */
+.over{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);text-align:center;z-index:6;pointer-events:none;width:calc(980 * var(--u))}
+.over .slide{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);will-change:opacity,filter,transform}
+.over h2{font-family:"Montserrat";font-weight:800;text-transform:uppercase;font-size:calc(74 * var(--u));line-height:.96;text-shadow:0 4px 30px rgba(0,0,0,.55)}
+.over .lead{font-size:calc(24 * var(--u));font-weight:400;line-height:1.35;color:rgba(255,255,255,.88);max-width:calc(760 * var(--u));margin:calc(16 * var(--u)) auto 0;text-shadow:0 2px 20px rgba(0,0,0,.55)}
+.over .big{font-family:"Montserrat";font-weight:800;text-transform:uppercase;font-size:calc(52 * var(--u));line-height:1;margin-top:calc(14 * var(--u));text-shadow:0 4px 30px rgba(0,0,0,.55)}
+.over .ctas{display:flex;justify-content:center;gap:calc(14 * var(--u));margin-top:calc(28 * var(--u))}
+.over .pill{pointer-events:auto;height:calc(48 * var(--u));padding:0 calc(30 * var(--u));font-size:calc(16 * var(--u))}
+
+.arrows{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;padding:0 calc(30 * var(--u));z-index:7;pointer-events:none;opacity:0}
+.arrows button{pointer-events:auto;width:calc(44 * var(--u));height:calc(44 * var(--u));border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(20,10,4,.45);color:#fff;cursor:pointer;display:grid;place-items:center}
+.arrows svg{width:40%;height:40%}
+.dots{position:fixed;left:50%;bottom:calc(34 * var(--u));transform:translateX(-50%);display:flex;gap:calc(8 * var(--u));z-index:7;opacity:0}
+.dots i{display:block;width:calc(10 * var(--u));height:calc(3 * var(--u));border-radius:2px;background:rgba(255,255,255,.4);transition:width .4s var(--ease),background .4s}
+.dots i.on{width:calc(30 * var(--u));background:#fff}
+
+.scroll-hint{position:fixed;right:calc(32 * var(--u));bottom:calc(28 * var(--u));font-size:calc(12 * var(--u));letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.6);z-index:10;pointer-events:none}
+
+@media (max-width:820px), (max-aspect-ratio:3/4){
+  :root{--u:min(calc(100vw / 390), calc(100vh / 844))}
+  .nav{height:calc(70 * var(--u));padding:0 calc(16 * var(--u))}
+  .logo{font-size:calc(16 * var(--u))}
+  .links{display:none}
+  .nav .pill{height:calc(36 * var(--u));padding:0 calc(14 * var(--u));font-size:calc(13 * var(--u))}
+  .hero{left:calc(18 * var(--u));bottom:calc(62 * var(--u));max-width:calc(354 * var(--u))}
+  .hero h1{font-size:calc(44 * var(--u))}
+  .over{width:calc(350 * var(--u))}
+  .over h2{font-size:calc(40 * var(--u))}
+  .over .lead{font-size:calc(17 * var(--u))}
+  .over .big{font-size:calc(30 * var(--u))}
+  .over .pill{height:calc(42 * var(--u));font-size:calc(14 * var(--u));padding:0 calc(20 * var(--u))}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="false">
+  <div id="plate"></div>
+  <canvas id="film" width="1280" height="720"></canvas>
+  <div class="vignette"></div>
+  <div class="scene" id="scene">
+    <div class="sign" id="signA">Indy Dealer Services<small>Autonomous Auction Buying</small></div>
+    <div class="sign" id="signB">Approved Buy Box.<br>Zero Bottlenecks.</div>
+    <div class="wall" id="wall">Buy Box<br>Driven.</div>
+
+    <!-- Card 1: How It Works (replaces Strength Zone) -->
+    <div class="zone glass hit" id="zone">
+      <div class="lbl">The Operating Sequence</div>
+      <h3>How It<br>Works</h3>
+      <p>Routine units keep moving inside your approved buy box. Only defined exceptions need your attention.</p>
+      <div class="more"><div>
+        <div class="step-list">
+          <div><span>01</span>Define buy box, mileage &amp; MMR caps</div>
+          <div><span>02</span>Live lane &amp; online auction execution</div>
+          <div><span>03</span>Exception-only escalation triggers</div>
+          <div><span>04</span>Concise weekly purchase recap</div>
+        </div>
+      </div></div>
+      <div class="btns">
+        <a class="pill bronze btn" href="/contact">Request Pilot</a>
+        <a class="pill outline btn" href="/downloads/buyer-capability-brief.pdf" download>Brief PDF</a>
+      </div>
+    </div>
+
+    <!-- Card 2: Proof Pillars / Exception Triggers (replaces Membership Plans) -->
+    <div class="plans" id="plans">
+      <div class="plan glass hit core">
+        <div class="badge">01</div>
+        <h4>Buy Box</h4>
+        <div class="sub">Agreed Strategy</div>
+        <p>Every unit is purchased under pre-approved guardrails rather than chasing sign-off on every bid.</p>
+        <a class="pill bronze" href="/buy-box">View Buy Box</a>
+      </div>
+      <div class="plan glass hit pro">
+        <div class="badge">02</div>
+        <h4>Exceptions</h4>
+        <div class="sub">Zero Bottlenecks</div>
+        <p>Only defined exceptions hit your desk—keeping your inventory flow moving without daily friction.</p>
+        <a class="pill outline" href="/contact">See Triggers</a>
+      </div>
+      <div class="plan glass hit elite">
+        <div class="badge">03</div>
+        <h4>30-Day Pilot</h4>
+        <div class="sub">Test 3–5 Units</div>
+        <p>Validate lane discipline, landed cost accuracy, and weekly reporting with low initial commitment.</p>
+        <a class="pill bronze" href="/contact">Start Pilot</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header class="nav">
+  <a class="logo" href="/">Independent Automotive Holdings<span>Indy Dealer Services</span></a>
+  <ul class="links">
+    <li><a href="/">Home</a></li>
+    <li><a href="/buy-box">Buy Box</a></li>
+    <li><a href="/track-record">Track Record</a></li>
+    <li><a href="/contact">30-Day Pilot</a></li>
+  </ul>
+  <div class="navr">
+    <a class="pill outline" href="/downloads/buyer-capability-brief.pdf" download="Independent-Automotive-Holdings-Buyer-Capability-Brief.pdf">Capability Brief</a>
+    <a class="pill bronze" href="/contact">Request Pilot</a>
+  </div>
+</header>
+
+<div class="hero" id="hero">
+  <div class="eyebrow">Independent Automotive Holdings, LLC</div>
+  <h1><span>Autonomous</span><span>Auction</span><span>Buying.</span></h1>
+  <p class="sub">Used vehicle sourcing executed inside your approved buy box—with exception-only escalations and a concise weekly recap.</p>
+  <div class="ctas">
+    <a class="pill bronze" href="/contact">Request 30-Day Pilot →</a>
+    <a class="pill outline" href="/downloads/buyer-capability-brief.pdf" download>Download Capability Brief</a>
+  </div>
+</div>
+
+<div class="over" id="over">
+  <div class="slide" id="s1">
+    <h2>Why Dealers Don't<br>Get Bottlenecked.</h2>
+    <p class="lead">Routine units keep moving inside the approved buy box. Only defined exceptions need your attention, and every purchase closes with a concise weekly recap.</p>
+    <div class="ctas">
+      <a class="pill outline" href="/track-record">View Track Record</a>
+    </div>
+  </div>
+  <div class="slide" id="s2">
+    <div class="lead">30-Day Pilot · Low-risk validation</div>
+    <div class="big">Test 3–5 Units Under Your Guardrails</div>
+    <div class="ctas">
+      <a class="pill bronze" href="/contact">Open Pre-Filled Pilot Brief →</a>
+    </div>
+  </div>
+</div>
+
+<div class="arrows" id="arrows">
+  <button id="prev" aria-label="Previous"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button id="next" aria-label="Next"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
+</div>
+<div class="dots" id="dots"><i class="on"></i><i></i></div>
+<div class="scroll-hint">Scroll to walk the lot ↓</div>
+
+<div id="track"></div>
+
+<script>
+(() => {
+/* Drop in your own dealership lot photo & flythrough MP4 here when ready */
+const ASSETS = {
+  plate: '', // e.g. '/assets/homepage-auction-lot.jpg'
+  film: ''   // e.g. '/assets/dealership-lot-flythrough.mp4'
+};
+const $ = id => document.getElementById(id);
+if (ASSETS.plate) $('plate').style.backgroundImage = `url("${ASSETS.plate}")`;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const easeIn = x => x * x * x;
+const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const mix = (a, b, t) => a + (b - a) * t;
+
+const REEL = 9.8;
+const KEYS = [[0, 0], [4.3, 3.62], [6.0, 3.95], [7.0, 4.3], [7.6, 4.45], [8.6, 5.96], [9.8, 6.12]];
+function filmTime(T) {
+  for (let i = 1; i < KEYS.length; i++) {
+    const [t0, f0] = KEYS[i - 1], [t1, f1] = KEYS[i];
+    if (T <= t1) return mix(f0, f1, lin(T, t0, t1));
+  }
+  return 6.12;
+}
+
+const scene = $('scene'), plans = $('plans');
+let S = 1, VX0 = 0, VW = 1600, narrow = false;
+const fx = (x, w, pad = 24) => Math.min(Math.max(x, VX0 + pad), VX0 + VW - w - pad);
+function layout() {
+  S = Math.max(innerWidth / 1600, innerHeight / 900);
+  VW = innerWidth / S; VX0 = 800 - VW / 2; narrow = VW < 760;
+  plans.classList.toggle('tight', VW < 560);
+  scene.style.transform = `translate(${-800 * S}px, ${-450 * S}px) scale(${S})`;
+}
+addEventListener('resize', layout); layout();
+
+/* ---------- optional video frame scrubbing via WebCodecs ---------- */
+const canvas = $('film'), ctx = canvas.getContext('2d');
+const frames = []; let fps = 25, total = 0, filmReady = false;
+const bitmaps = new Map(); const pending = new Set();
+function want(i) {
+  if (i < 0 || i >= frames.length || !frames[i] || bitmaps.has(i) || pending.has(i)) return;
+  pending.add(i);
+  createImageBitmap(frames[i]).then(b => {
+    pending.delete(i); bitmaps.set(i, b);
+    if (bitmaps.size > 36) {
+      let far = -1, fd = -1;
+      for (const k of bitmaps.keys()) { const d = Math.abs(k - curFrame); if (d > fd) { fd = d; far = k; } }
+      bitmaps.get(far).close(); bitmaps.delete(far);
+    }
+  });
+}
+const WORKER = `
+importScripts('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js');
+onmessage = async e => {
+  const { url, w, h } = e.data;
+  const buf = await (await fetch(url)).arrayBuffer();
+  const file = MP4Box.createFile(); let track; const samples = [];
+  file.onReady = info => { track = info.videoTracks[0]; file.setExtractionOptions(track.id, null, { nbSamples: 1e6 }); file.start(); };
+  file.onSamples = (id, u, s) => { for (const x of s) samples.push(x); };
+  buf.fileStart = 0; file.appendBuffer(buf); file.flush();
+  const trak = file.getTrackById(track.id); let desc;
+  for (const en of trak.mdia.minf.stbl.stsd.entries) { const b = en.avcC || en.hvcC; if (b) { const st = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); b.write(st); desc = new Uint8Array(st.buffer, 8); break; } }
+  const fpsv = samples.length / (track.duration / track.timescale);
+  postMessage({ meta: true, n: samples.length, fps: fpsv });
+  let idx = 0; const jobs = [];
+  const dec = new VideoDecoder({ output: f => { const c = new OffscreenCanvas(w, h); c.getContext('2d').drawImage(f, 0, 0, w, h); f.close(); const i = idx++;
+      jobs.push(c.convertToBlob({ type: 'image/jpeg', quality: .86 }).then(blob => postMessage({ i, blob }))); },
+    error: err => postMessage({ err: String(err) }) });
+  dec.configure({ codec: track.codec, codedWidth: track.video.width, codedHeight: track.video.height, description: desc });
+  for (const s of samples) dec.decode(new EncodedVideoChunk({ type: s.is_sync ? 'key' : 'delta', timestamp: 1e6 * s.cts / s.timescale, duration: 1e6 * s.duration / s.timescale, data: s.data }));
+  await dec.flush(); await Promise.all(jobs); postMessage({ done: true });
+};`;
+if (ASSETS.film && 'VideoDecoder' in window) {
+  const w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })));
+  w.onmessage = e => {
+    const d = e.data;
+    if (d.meta) { total = d.n; fps = d.fps; }
+    else if (d.blob) { frames[d.i] = d.blob; if (d.i === 0) want(0); }
+    else if (d.done) { filmReady = true; canvas.classList.add('on'); w.terminate(); }
+  };
+  w.postMessage({ url: ASSETS.film, w: 1280, h: 720 });
+}
+
+let curFrame = 0, drawnKey = '';
+function drawFilm(ft) {
+  if (!total) return;
+  const x = clamp(ft * fps, 0, total - 1), i0 = Math.floor(x), i1 = Math.min(total - 1, i0 + 1), a = x - i0;
+  curFrame = i0;
+  for (let k = -2; k <= 6; k++) want(i0 + k * (lastDir >= 0 ? 1 : -1));
+  const b0 = bitmaps.get(i0), b1 = bitmaps.get(i1);
+  if (!b0) return;
+  const key = i0 + ':' + (b1 ? a.toFixed(2) : 0);
+  if (key === drawnKey) return; drawnKey = key;
+  ctx.globalAlpha = 1; ctx.drawImage(b0, 0, 0, 1280, 720);
+  if (b1 && a > .02) { ctx.globalAlpha = a; ctx.drawImage(b1, 0, 0, 1280, 720); }
+}
+
+const hero = $('hero'), signA = $('signA'), signB = $('signB'), wall = $('wall'), zone = $('zone');
+const planEls = [...plans.children], s1 = $('s1'), s2 = $('s2'), arrows = $('arrows'), dots = $('dots');
+const VP = { x: 800, y: 455 };
+let turn = 0;
+
+function placeSign(el, q, off, base, fadeIn) {
+  const s = 1 / Math.max(.06, 1 - q);
+  const x = VP.x + turn * 900 + off.x * s, y = VP.y + off.y * s;
+  const blur = Math.max(0, s - 2.6) * 1.6;
+  const op = clamp(fadeIn) * (1 - lin(s, 5.5, 9));
+  el.style.fontSize = base + 'px';
+  el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`;
+  el.style.filter = blur > .05 ? `blur(${blur / s}px)` : 'none';
+  el.style.opacity = op;
+  el.style.visibility = op < .01 ? 'hidden' : 'visible';
+}
+function show(el, op, extra = '', blur = 0) {
+  el.style.opacity = op; el.style.visibility = op < .01 ? 'hidden' : 'visible';
+  el.style.filter = blur > .05 ? `blur(${blur}px)` : 'none';
+  if (extra) el.style.transform = extra;
+}
+
+let slide = 0, slideManual = null, slideMix = 0;
+function setDots(n) { [...dots.children].forEach((d, i) => d.classList.toggle('on', i === n)); }
+$('next').onclick = () => { slideManual = Math.min(1, (slideManual ?? slide) + 1); };
+$('prev').onclick = () => { slideManual = Math.max(0, (slideManual ?? slide) - 1); };
+
+let target = 0, p = 0, lastDir = 1, last = performance.now();
+function readScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  target = max > 0 ? clamp(scrollY / max) : 0;
+}
+addEventListener('scroll', readScroll, { passive: true }); readScroll(); p = target;
+
+function render(T) {
+  drawFilm(filmTime(T));
+
+  const h = easeIn(lin(T, .25, 1.2));
+  show(hero, 1 - lin(T, .75, 1.2), `translate(${-h * 260 * S}px, ${h * 140 * S}px) scale(${1 + h * .9})`, h * 16);
+
+  placeSign(signA, easeIn(lin(T, 0, 1.65)) * .93, { x: 0, y: -70 }, 34, 1);
+  turn = easeIO(lin(T, 2.8, 4.3));
+  placeSign(signB, mix(-1.4, .93, easeIn(lin(T, 1.5, 3.4))), { x: 0, y: -60 }, 30, lin(T, 1.5, 1.9));
+
+  const wIn = easeOut(lin(T, 3.3, 4.2)), wOut = easeIn(lin(T, 6.0, 6.6));
+  show(wall, wIn * (1 - wOut) * .92, `translate(${fx(1040, wall.offsetWidth) - wOut * 420 + (1 - wIn) * 260}px, 175px) perspective(900px) rotateY(-10deg)`, (1 - wIn) * 6 + wOut * 8);
+  wall.style.fontSize = '78px';
+
+  const zIn = easeOut(lin(T, 3.95, 4.3)), zOut = lin(T, 5.95, 6.3);
+  show(zone, zIn * (1 - zOut), `translate(${fx(170, 360) - zOut * 160}px, ${narrow ? 360 : 280}px) perspective(1000px) rotateY(14deg) scale(${.94 + .06 * zIn})`, (1 - zIn) * 10 + zOut * 12);
+  zone.style.pointerEvents = zIn * (1 - zOut) > .5 ? 'auto' : 'none';
+
+  const pOut = easeIn(lin(T, 7.35, 7.95));
+  const pw = plans.classList.contains('tight') ? 440 : 740, pfit = Math.min(1, (VW - 100) / pw);
+  plans.style.transform = `translate(${fx(250, pw * pfit, 20) - pOut * 40}px, ${290 + pOut * 60 + (1 - pfit) * 120}px) scale(${pfit * (1 - pOut * .45)})`;
+  plans.style.transformOrigin = '0 100%';
+  [6.15, 6.35, 6.75].forEach((t0, i) => {
+    const k = easeOut(lin(T, t0, t0 + .3)); const el = planEls[i];
+    const sc = [.82, .91, 1][i];
+    show(el, k * (1 - lin(T, 7.6, 7.95)), `perspective(1200px) rotateY(-14deg) translateY(${(1 - k) * 30}px) scale(${sc})`, (1 - k) * 12);
+  });
+  plans.style.pointerEvents = T > 6.4 && T < 7.4 ? 'auto' : 'none';
+  if (T < 6.4 || T > 7.4) planEls[2].classList.remove('lift');
+
+  const oIn = easeOut(lin(T, 7.7, 8.1));
+  const autoSlide = lin(T, 8.85, 9.3);
+  if (T < 8.8) slideManual = null;
+  const goal = slideManual ?? autoSlide;
+  slideMix += (goal - slideMix) * (slideManual === null ? 1 : .12);
+  const sm = slideMix;
+  show(s1, oIn * (1 - sm), `translateY(-50%) scale(${1.25 - .25 * oIn})`, (1 - oIn) * 14 + sm * 10);
+  show(s2, oIn * sm, 'translateY(-50%)', (1 - sm) * 10);
+  s1.style.pointerEvents = sm < .5 ? 'auto' : 'none'; s2.style.pointerEvents = sm >= .5 ? 'auto' : 'none';
+  const ui = lin(T, 8.75, 9.0);
+  arrows.style.opacity = ui; dots.style.opacity = oIn;
+  arrows.style.pointerEvents = ui > .5 ? 'auto' : 'none';
+  setDots(sm >= .5 ? 1 : 0);
+}
+
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const d = target - p; if (Math.abs(d) > 1e-5) lastDir = Math.sign(d);
+  p += d * (reduce ? 1 : 1 - Math.exp(-dt * 7));
+  render(p * REEL);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+zone.addEventListener('mouseenter', () => zone.classList.add('open'));
+zone.addEventListener('mouseleave', () => zone.classList.remove('open'));
+planEls[2].addEventListener('mouseenter', () => planEls[2].classList.add('lift'));
+planEls[2].addEventListener('mouseleave', () => planEls[2].classList.remove('lift'));
+})();
+</script>
+</body>
+</html>
